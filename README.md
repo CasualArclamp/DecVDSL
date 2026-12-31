@@ -1,5 +1,7 @@
 # DecVDSL
 
+[![release](https://img.shields.io/github/v/release/CasualArclamp/DecVDSL?logo=github&label=release)](https://github.com/CasualArclamp/DecVDSL/releases/latest) [![downloads](https://img.shields.io/github/downloads/CasualArclamp/DecVDSL/total?logo=github&label=downloads)](https://github.com/CasualArclamp/DecVDSL/releases)
+
 DecVDSL measures the VDSL2 broadband signal that leaks from a telephone line.
 It receives with an RTL-SDR Blog V4 and never transmits.
 
