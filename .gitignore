@@ -1,0 +1,13 @@
+/target
+/exe/
+/out/
+# Recordings and captures: never committed.
+/samples/
+*.u8
+*.wav
+*.cf32
+.vscode/
+.idea/
+Thumbs.db
+# Local notes only
+CLAUDE.md
