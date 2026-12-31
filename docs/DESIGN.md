@@ -85,7 +85,7 @@ All items in this section are **decided**.
 
 | Item | Decision |
 |---|---|
-| Layout | All views in one window. Arclamp selects one of five mockups. |
+| Layout | All views in one window. Arclamp selected mockup 4: map, SNR and waterfall on one frequency axis. |
 | Look | DecSAT look, 1920 x 1080 and larger |
 | Recordings | Opens and saves `.u8` and I/Q WAV, with a size limit |
 | Exports | PNG, CSV tone table, HTML report |
@@ -132,8 +132,8 @@ symbol clock, and the measurement of that step is then incorrect.
 
 The V4 sees about 2 MHz, thus not all of the strong band (2.8 MHz). The live
 views show the part round the selected tone. A click on a tone out of this
-part moves the receiver. The other part of the map keeps its last scan values
-and is darker.
+part moves the receiver. The graph of all bands keeps the last scan values, and
+a frame shows the live part.
 
 1. The guard time gives the symbol clock and the place of the tones.
 2. One FFT for each symbol gives all tones together. DecSIG uses a slow sum for
@@ -142,6 +142,13 @@ and is darker.
 4. The fourth-power and second-power phase sums identify QPSK and BPSK.
    A fit to the ideal points identifies the 8-point and 16-QAM modulations.
 5. The sync symbol proves that the signal is VDSL2.
+
+The modem restarts the phase of each tone with each symbol. Between two symbols,
+all tones thus turn by a common angle that the frequency gives.
+
+The sync symbol of the real line changes with a pilot sequence on most tones.
+This is vectoring (ITU-T G.993.5). The flag tones 10n + 1 and 10n + 7 do not
+follow this sequence, thus the app counts pattern changes on these tones only.
 
 A tone has a modulation name only when the fit is clear. If not, the app shows
 "more states or too weak". 16-QAM is near the limit of the present signal, thus
@@ -187,8 +194,9 @@ was recorded.
 | Generator, tones with known modulation at 12 dB | All BPSK and QPSK names correct (target) |
 | Generator, dip and disturbing station | Each has a mark, no false marks (target) |
 | Noise and radio stations without VDSL2 | No VDSL2 name (target) |
-| Recordings of 2026-12-31 | 449 QPSK and 160 BPSK tones, less than 2 % different (target) |
-| Live views, one hour | No lost samples, less than 25 % of one CPU core (target) |
+| Recordings of 2026-12-31 | 469 QPSK and 160 BPSK tones (measured). DecSIG gave 449 and 160. All 449 agree, and 157 of the 160. The other 3 are unclear here. |
+| V4 scan of 2026-12-31 | 462 QPSK, 155 BPSK, dip at 10.47 MHz, 40 s (measured) |
+| Live views, one hour | No lost samples, less than 25 % of one CPU core (target). A 15 s test used 44 % (measured), thus the load target is not met. |
 
 ## 8. Plan
 
@@ -203,6 +211,9 @@ was recorded.
 
 ## 9. Open
 
-- Arclamp selects the layout.
+- The weak band near 5 MHz gives a clock but no tone names.
+- The CPU load is above the target. The drawing at 60 Hz uses the largest part.
+- The one-hour test of the live views is not done.
+- 16-QAM and two lines are tested with the generator only.
 - The app does not record "signal lost" as an event, because only modulation
   changes were selected. The level graph shows such a gap.

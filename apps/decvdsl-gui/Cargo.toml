@@ -1,0 +1,20 @@
+# made by CasualArclamp
+[package]
+name = "decvdsl-gui"
+description = "DecVDSL window: VDSL2 leak and line analyser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+decvdsl-core.workspace = true
+# "links" lets the links of the About window open the browser.
+eframe = { version = "0.36.1", default-features = false, features = ["default_fonts", "glow", "links", "wayland", "x11"] }
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+png = "0.18"
+
+[lints]
+workspace = true

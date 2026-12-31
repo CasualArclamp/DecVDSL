@@ -1,0 +1,16 @@
+# made by CasualArclamp
+[package]
+name = "decvdsl-core"
+description = "The VDSL2 reader, the scan and the tone map of DecVDSL"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+decsig-dsp.workspace = true
+decsig-radio.workspace = true
+
+[lints]
+workspace = true

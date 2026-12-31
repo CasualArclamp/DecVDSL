@@ -1,0 +1,30 @@
+# made by CasualArclamp
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/CasualArclamp/DecVDSL"
+rust-version = "1.95"
+
+[workspace.dependencies]
+decvdsl-core = { path = "crates/decvdsl-core" }
+# The receivers and the signal tools of DecSIG (same author), at a fixed commit.
+decsig-dsp = { git = "https://github.com/CasualArclamp/DecSIG", rev = "fb84dfa" }
+decsig-radio = { git = "https://github.com/CasualArclamp/DecSIG", rev = "fb84dfa" }
+
+# DSP is too slow without optimisation.
+[profile.dev]
+opt-level = 2
+
+[profile.release]
+debug = "line-tables-only"
+lto = "thin"
+
+[workspace.lints.clippy]
+# Index loops and plain chunks are clear in signal code.
+chunks_exact_to_as_chunks = "allow"
+needless_range_loop = "allow"

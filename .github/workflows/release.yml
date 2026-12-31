@@ -1,0 +1,126 @@
+# made by CasualArclamp
+# Portable Windows and Linux programs of a tag. A push of a tag v* builds the programs,
+# checks the version, and puts them in a draft release of the tag. Then write the notes
+# and publish the draft:
+#
+#   gh release edit vX.Y.Z --notes-file notes.md --draft=false --latest
+#
+# The job does not change a published release. A trial run with no release:
+#   gh workflow run release.yml -f tag=main -f upload=false
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to build (vX.Y.Z), or a branch for a trial run with no upload
+        required: true
+      upload:
+        description: Put the programs in a draft release of the tag
+        type: boolean
+        default: true
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        include:
+          - { name: windows, os: windows-latest, ext: .exe }
+          # The oldest runner gives the lowest glibc need.
+          - { name: linux, os: ubuntu-22.04, ext: "" }
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux GUI dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev libxkbcommon-dev libxcb-render0-dev \
+            libxcb-shape0-dev libxcb-xfixes0-dev libx11-dev libudev-dev pkg-config
+      - name: Build
+        run: cargo build --release
+      - name: Check
+        shell: bash
+        run: |
+          set -euo pipefail
+          target/release/decvdsl${{ matrix.ext }} --version
+          if [[ $TAG == v* ]]; then
+            test "$(target/release/decvdsl${{ matrix.ext }} --version)" = "decvdsl ${TAG#v}"
+          fi
+          if [ "$RUNNER_OS" = Windows ] && grep -a -q -i -e vcruntime140 -e api-ms-win-crt target/release/decvdsl-gui.exe; then
+            echo "decvdsl-gui.exe needs a C runtime DLL" >&2
+            exit 1
+          fi
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir out-files
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp target/release/decvdsl-gui.exe target/release/decvdsl.exe out-files/
+          else
+            tar -czf out-files/decvdsl-linux-x86_64.tar.gz -C target/release decvdsl-gui decvdsl -C "$PWD" LICENSE README.md
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decvdsl-${{ matrix.name }}
+          path: out-files/
+
+  draft:
+    needs: build
+    if: github.event_name == 'push' || inputs.upload
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Draft release
+        run: |
+          set -euo pipefail
+          {
+            echo "| File | Contents |"
+            echo "|---|---|"
+            echo "| \`decvdsl-gui.exe\` | DecVDSL for 64-bit Windows 10 and 11. No installation is necessary. |"
+            echo "| \`decvdsl.exe\` | The command line program for Windows |"
+            echo "| \`decvdsl-linux-x86_64.tar.gz\` | The two programs for 64-bit Linux |"
+            echo
+            echo "Windows can show a warning at the first start, because the files have no signature. Select \"More info\", then \"Run anyway\"."
+            echo
+            echo "SHA-256:"
+            echo '```'
+            (cd files && sha256sum *)
+            echo '```'
+          } > notes.md
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2> /dev/null); then
+            if [ "$draft" != true ]; then
+              echo "The release $TAG is public. Its files stay." >&2
+              exit 1
+            fi
+            gh release upload "$TAG" files/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" --draft --verify-tag --title "DecVDSL ${TAG#v}" --notes-file notes.md files/*
+          fi

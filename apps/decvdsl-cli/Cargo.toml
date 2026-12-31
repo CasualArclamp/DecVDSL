@@ -1,0 +1,20 @@
+# made by CasualArclamp
+[package]
+name = "decvdsl-cli"
+description = "DecVDSL on the command line"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "decvdsl"
+path = "src/main.rs"
+
+[dependencies]
+decvdsl-core.workspace = true
+decsig-radio.workspace = true
+
+[lints]
+workspace = true
